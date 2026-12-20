@@ -1,9 +1,9 @@
-REGISTRO DE JABAS v1.0 - Cómo publicarla gratis (GitHub Pages)
+PEDREGAL CONTEO v1.1 - Cómo publicarla gratis (GitHub Pages)
 
 1. Crea una cuenta en github.com (gratis).
 2. Botón "New repository" -> nombre: jabas -> Public -> Create.
 3. "uploading an existing file" -> arrastra TODOS estos archivos
-   (index.html, sw.js, manifest.webmanifest, icon-192.png, icon-512.png) -> Commit.
+   (index.html, sw.js, manifest.webmanifest, icon-192.png, icon-512.png, icon-maskable-512.png, logo-96.png) -> Commit.
 4. Settings -> Pages -> Branch: main / (root) -> Save.
 5. En 1-2 minutos tu app estará en: https://TU-USUARIO.github.io/jabas/
 6. En el celular, abre ese link en Chrome (con internet una sola vez)
@@ -11,7 +11,7 @@ REGISTRO DE JABAS v1.0 - Cómo publicarla gratis (GitHub Pages)
 7. Listo: desde ahí abre y funciona SIN SEÑAL.
 
 Para actualizar: sube el index.html nuevo y en sw.js cambia
-CACHE='jabas-v1.0' por 'jabas-v1.1'. Abre la app con señal y ciérrala/ábrela.
+CACHE='jabas-v1.1' por 'jabas-v1.2'. Abre la app con señal y ciérrala/ábrela.
 
 IMPORTANTE: los datos viven en el celular. No borres los datos de Chrome
 y haz "Enviar mis registros -> Respaldo completo" de vez en cuando.
