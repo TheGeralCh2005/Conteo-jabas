@@ -1,4 +1,4 @@
-PEDREGAL CONTEO v1.1 - Cómo publicarla gratis (GitHub Pages)
+PEDREGAL CONTEO v1.2 - Cómo publicarla gratis (GitHub Pages)
 
 1. Crea una cuenta en github.com (gratis).
 2. Botón "New repository" -> nombre: jabas -> Public -> Create.
@@ -11,7 +11,7 @@ PEDREGAL CONTEO v1.1 - Cómo publicarla gratis (GitHub Pages)
 7. Listo: desde ahí abre y funciona SIN SEÑAL.
 
 Para actualizar: sube el index.html nuevo y en sw.js cambia
-CACHE='jabas-v1.1' por 'jabas-v1.2'. Abre la app con señal y ciérrala/ábrela.
+CACHE='jabas-v1.2' por 'jabas-v1.3'. Abre la app con señal y ciérrala/ábrela.
 
 IMPORTANTE: los datos viven en el celular. No borres los datos de Chrome
 y haz "Enviar mis registros -> Respaldo completo" de vez en cuando.
