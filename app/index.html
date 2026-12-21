@@ -199,6 +199,10 @@ h3.s{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--s50
 .sync span{display:flex;align-items:center;gap:6px}.sync small{font-size:10px;font-weight:500;opacity:.8;margin-top:2px}
 .sync.pend{background:#fff;color:var(--red-d);border-color:#fff}.sync.pend small{color:var(--s500);opacity:1}
 .sync.busy .ic{animation:rot 1s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
+.bar{display:block;height:6px;background:var(--s100);border-radius:3px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--btn);border-radius:3px}.bar i.lo{background:#f59e0b}
+.seg{display:flex;background:var(--s100);border-radius:14px;padding:4px;margin-bottom:10px;gap:4px}.seg button{flex:1;padding:9px 6px;border-radius:10px;font-weight:700;font-size:13px;color:var(--s500);display:flex;align-items:center;justify-content:center;gap:6px}.seg button.on{background:#fff;color:var(--red-d);box-shadow:var(--sh)}
+.rk .pos{min-width:22px;font-size:12px;font-weight:700;color:var(--s400);text-align:center}.rk .n{white-space:normal}.rk .n>span:first-child{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lo-t{color:#b45309;font-size:11px;font-weight:700;margin-left:4px}
 @media (max-height:720px){header{padding:10px 18px 12px}.h1{padding-bottom:7px}.h2{padding-top:8px}.tot b{font-size:26px}#v-anotar{gap:10px;padding-top:12px}.disp{padding:12px}.info{margin-top:8px;min-height:32px}.pad{gap:8px}.atajos button{padding:8px 0}.main{padding:13px 8px}.ib{padding:7px 12px}}
 @media (max-height:620px){.h1{display:none}.h2{padding-top:0}.val{font-size:21px}.field{padding:7px 10px}}
 @media (max-width:340px){.pad button{font-size:21px}.main{font-size:14px}.ib{min-width:50px;padding:8px 10px}}
@@ -281,7 +285,7 @@ h3.s{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--s50
 
 <script>
 'use strict';
-var VERSION='2.1';
+var VERSION='2.2';
 /* ---------- Modo app nativa (APK con Capacitor) ---------- */
 var NATIVE=false,CapFS=null,CapShare=null;
 try{NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -438,11 +442,27 @@ function renderTotales(){
   $('#tList').innerHTML=arr.length?arr.map(function(e){var c=e[0];return '<button class="li" data-c="'+c+'"><span class="c"><span class="g">'+c.slice(0,2)+'</span>'+c.slice(2)+'</span><span class="n">'+(esc(nom(c))||'<span class="warn">sin nombre</span>')+'</span><span class="q">'+e[1].sum+'</span>'+ic('chev','chev')+'</button>'}).join(''):'<div class="li"><span class="n">'+(q?'Sin resultados para '+esc(q):'Aún no hay registros este día')+'</span></div>';
 }
 function porJavero(){var m=new Map();S.regs.forEach(function(r){var k=r.autor||'?',o=m.get(k);if(!o){o={sum:0,n:0,last:0};m.set(k,o)}if(!r.anul){o.sum+=r.cant;o.n++}o.last=Math.max(o.last,r.ts)});return m}
+function ranking(){var m=new Map();S.tot.forEach(function(o,c){if(o.n>0)m.set(c,o.sum)});
+  var gs=new Set(Array.from(m.keys()).map(function(c){return c.slice(0,2)}));S.cos.forEach(function(n,c){if(gs.has(c.slice(0,2))&&!m.has(c))m.set(c,0)});
+  return Array.from(m.entries()).sort(function(a,b){return b[1]-a[1]||(a[0]<b[0]?-1:1)})}
+function rkStats(rk){var con=rk.filter(function(e){return e[1]>0}),sum=con.reduce(function(a,e){return a+e[1]},0);return {n:rk.length,act:con.length,avg:con.length?sum/con.length:0,max:rk.length?rk[0][1]:0}}
+function rkRows(list,st,pos0,step){return list.map(function(e,i){var w=st.max?Math.max(e[1]?3:0,Math.round(e[1]/st.max*100)):0,lo=e[1]<st.avg*0.7;
+  return '<button class="li rk" data-c="'+e[0]+'"><span class="pos">'+(pos0+i*step)+'</span><span class="c"><span class="g">'+e[0].slice(0,2)+'</span>'+e[0].slice(2)+'</span><span class="n"><span>'+(esc(nom(e[0]))||'<span class="warn">sin nombre</span>')+(lo?'<span class="lo-t">'+(e[1]?'bajo el promedio':'sin entregas')+'</span>':'')+'</span><span class="bar"><i class="'+(lo?'lo':'')+'" style="width:'+w+'%"></i></span></span><span class="q">'+e[1]+'</span></button>'}).join('')}
+function avanceHTML(){var rk=ranking();if(!rk.length)return '<h3 class="s">Avance por cosechador</h3><div class="list"><div class="li"><span class="n">Aún no hay registros este día</span></div></div>';
+  var st=rkStats(rk),lo=S.rk==='lo',lst=lo?rk.slice().reverse().slice(0,5):rk.slice(0,5);
+  return '<h3 class="s">Avance por cosechador</h3><div class="box3"><div class="stat"><small>Cosechadores</small><b>'+st.act+(st.n>st.act?'<span class="g" style="font-size:13px">/'+st.n+'</span>':'')+'</b></div><div class="stat"><small>Promedio</small><b>'+Math.round(st.avg)+'</b></div><div class="stat"><small>Máximo</small><b>'+st.max+'</b></div></div>'+
+   '<div class="seg"><button data-rk="hi" class="'+(lo?'':'on')+'">'+ic('chart')+'Mayor avance</button><button data-rk="lo" class="'+(lo?'on':'')+'">'+ic('alert')+'Menor avance</button></div>'+
+   '<div class="list">'+rkRows(lst,st,lo?rk.length:1,lo?-1:1)+'</div>'+(rk.length>5?'<button class="btnw" data-a="rank">'+ic('crate')+'Ver ranking completo ('+rk.length+')</button>':'')}
+function verRanking(){sheet('Avance por cosechador',function(o){var rk=ranking(),st=rkStats(rk);
+  o.body.innerHTML='<div class="box3"><div class="stat"><small>Total</small><b>'+S.total+'</b></div><div class="stat"><small>Promedio</small><b>'+Math.round(st.avg)+'</b></div><div class="stat"><small>Máximo</small><b>'+st.max+'</b></div></div>'+
+   '<p class="hint">Del que más jabas lleva al que menos. En ámbar: menos del 70% del promedio o sin entregas. Toca uno para ver su historial.</p><div class="list">'+rkRows(rk,st,1,1)+'</div>';
+  o.body.onclick=function(e){var b=e.target.closest('[data-c]');if(b)verCos(b.dataset.c)}})}
 function renderPanel(){
   var env=envTotal(),m=difMsg(env,S.total),pj=porJavero();
   $('#v-panel').innerHTML=bannerBk()+
    '<div class="hero"><small>Jabas anotadas</small><b>'+S.total+'</b><span>Enviadas '+env+' · '+S.env.length+' envíos</span></div><div class="msg '+m[0]+'">'+m[1]+'</div>'+
    '<div class="row2"><button data-a="sync">'+ic('clouddown')+'Actualizar</button><button class="pri" data-a="env">'+ic('truck')+'Registrar envío</button></div><p class="hint" style="text-align:center;margin-top:-6px">'+(SY.last?'Actualizado '+hace(SY.last)+' · se actualiza solo cada minuto con señal':'Toca Actualizar para traer los registros de los javeros')+'</p>'+
+   avanceHTML()+
    '<h3 class="s">Javeros</h3><div class="list">'+(pj.size?Array.from(pj.entries()).map(function(e){return '<div class="li">'+ic('user')+'<span class="n">'+esc(e[0])+'<small>'+e[1].n+' registros · último '+hora(e[1].last)+' ('+hace(e[1].last)+')</small></span><span class="q">'+e[1].sum+'</span></div>'}).join(''):'<div class="li"><span class="n">Aún no hay registros. Une los archivos que te envían los javeros.</span></div>')+'</div>'+
    '<h3 class="s">Envíos</h3><div class="list">'+(S.env.length?S.env.slice().reverse().map(function(x){return '<div class="li">'+ic('truck')+'<span class="n">'+hora(x.ts)+(x.nota?' · '+esc(x.nota):'')+'<small>'+esc(x.autor||'')+'</small></span><span class="q">'+x.cant+'</span></div>'}).join(''):'<div class="li"><span class="n">Sin envíos registrados</span></div>')+'</div>'+
    '<p class="hint">Con señal, los registros de los javeros llegan solos. Si un javero no tiene señal, te los manda por WhatsApp y los recibes en <b>Más → Recibir registros por WhatsApp</b>.</p>';
@@ -659,7 +679,8 @@ function excelBlob(){
   var d=[['Fecha','Hora','Código','Nombre','Jabas','Tipo','Anotó','Estado','Nota / motivo','Fotos']].concat(S.regs.map(function(r){return [fFecha(r.fecha),hora(r.ts),r.cod,nom(r.cod),r.cant,r.tipo==='aj'?'Ajuste':'Normal',r.autor||'',r.anul?'Anulado: '+r.motivo:'Válido',r.nota||'',(r.fotos||[]).length]}));
   var e=[['Hora','Jabas','Nota','Registró']].concat(S.env.map(function(x){return [hora(x.ts),x.cant,x.nota||'',x.autor||'']}));
   var pj=[['Javero','Registros','Jabas']].concat(Array.from(porJavero().entries()).map(function(x){return [x[0],x[1].n,x[1].sum]}));
-  return xlsx([{name:'Totales',rows:t,widths:[10,30,10]},{name:'Detalle',rows:d,widths:[12,8,8,24,8,9,14,24,32,7]},{name:'Envios',rows:e,widths:[8,8,30,14]},{name:'Javeros',rows:pj,widths:[20,10,10]}])}
+  var rk=ranking(),st=rkStats(rk),rr=[['Puesto','Código','Nombre','Jabas','% del promedio']].concat(rk.map(function(e,i){return [i+1,e[0],nom(e[0]),e[1],st.avg?Math.round(e[1]/st.avg*100):0]}));
+  return xlsx([{name:'Ranking',rows:rr,widths:[8,10,28,10,14]},{name:'Totales',rows:t,widths:[10,30,10]},{name:'Detalle',rows:d,widths:[12,8,8,24,8,9,14,24,32,7]},{name:'Envios',rows:e,widths:[8,8,30,14]},{name:'Javeros',rows:pj,widths:[20,10,10]}])}
 function exportExcel(){return shareBlob(excelBlob(),'pedregal_jabas_'+S.fecha+'_'+safe(cfg.autor)+'.xlsx')}
 
 async function exportarJSON(completo){
@@ -872,7 +893,7 @@ $('#grpBtn').onclick=cambiarGrupo;
 $('#nav').onclick=function(e){var b=e.target.closest('[data-v]');if(b)show(b.dataset.v)};
 $('#tq').oninput=function(){S.q=this.value.trim();renderTotales()};
 $('#tList').onclick=function(e){var b=e.target.closest('[data-c]');if(b)verCos(b.dataset.c)};
-$('#v-panel').onclick=function(e){var b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='env')nuevoEnvio();else if(b.dataset.a==='sync')syncNow(true)};
+$('#v-panel').onclick=function(e){var r=e.target.closest('[data-rk]');if(r){S.rk=r.dataset.rk;renderPanel();return}var c=e.target.closest('[data-c]');if(c){verCos(c.dataset.c);return}var b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='env')nuevoEnvio();else if(b.dataset.a==='sync')syncNow(true);else if(b.dataset.a==='rank')verRanking()};
 $('#syncBtn').onclick=function(){syncNow(true)};
 document.body.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(!b)return;var g=b.dataset.go;
   if(g==='cuadre')verCuadre();else if(g==='recientes')verRecientes();else if(g==='cosechadores')verCosechadores();else if(g==='resumen')enviarResumen();
