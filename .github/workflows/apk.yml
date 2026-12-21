@@ -23,6 +23,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
+          cache-dependency-path: app.zip
 
       - name: Preparar proyecto Capacitor
         run: |
@@ -51,7 +53,7 @@ jobs:
         run: |
           cd build/android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon || (sleep 60 && ./gradlew assembleDebug --no-daemon) || (sleep 120 && ./gradlew assembleDebug --no-daemon)
           cp app/build/outputs/apk/debug/app-debug.apk ../../PedregalConteo.apk
 
       - uses: softprops/action-gh-release@v2
