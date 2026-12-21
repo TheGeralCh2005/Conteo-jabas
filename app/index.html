@@ -8,6 +8,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Pedregal · Conteo de jabas</title>
+<script>window.addEventListener('error',function(e){try{var d=document.getElementById('errbox')||document.createElement('div');d.id='errbox';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#0f172a;color:#fff;font:12px system-ui;padding:10px 12px;border-radius:12px';d.textContent='Error: '+(e.message||e)+' ('+(e.lineno||'')+')';document.body&&document.body.appendChild(d)}catch(x){}});</script>
+<script src="capacitor.js"></script>
 <meta name="claude:search" content="App Pedregal Conteo, offline, para anotar jabas de uva por cosechador durante la cosecha. Tiene rol de javero con teclado numérico y aviso de repetidos, y rol de embarcador con panel de totales y envíos. Incluye cuadre, respaldos, notas, fotos y exportación a Excel. Similar a una libreta de conteo o tally counter.">
 <style>
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(inter.woff2) format('woff2')}
@@ -273,8 +275,12 @@ h3.s{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--s50
 'use strict';
 var VERSION='2.0';
 /* ---------- Modo app nativa (APK con Capacitor) ---------- */
-var NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
-var CapFS=NATIVE?Capacitor.registerPlugin('Filesystem'):null,CapShare=NATIVE?Capacitor.registerPlugin('Share'):null;
+var NATIVE=false,CapFS=null,CapShare=null;
+try{NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+  if(NATIVE){var RP=Capacitor.registerPlugin||(window.capacitorExports&&capacitorExports.registerPlugin);
+    if(RP){CapFS=RP('Filesystem');CapShare=RP('Share')}else{var PL=Capacitor.Plugins||{};CapFS=PL.Filesystem||null;CapShare=PL.Share||null}}}
+catch(e){NATIVE=false}
+if(NATIVE&&(!CapFS||!CapShare))NATIVE=false;
 function blobB64(b){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1])};r.onerror=function(){rej(r.error)};r.readAsDataURL(b)})}
 async function shareText(t){if(NATIVE){try{await CapShare.share({text:t,dialogTitle:'Enviar'})}catch(e){}return}
   if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}}location.href='https://wa.me/?text='+encodeURIComponent(t)}
