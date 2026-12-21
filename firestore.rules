@@ -1,0 +1,55 @@
+rules_version = '2';
+// Reglas de seguridad de Pedregal Conteo
+// - Javero: crea su cuenta libremente, sube y ve solo sus registros.
+// - Embarcador: necesita el PIN al registrarse; ve los registros de todos y registra envíos.
+// - Administrador: cambia roles, activa/desactiva cuentas y el PIN.
+// - El PIN (config/secret) nunca se puede leer desde la app.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function profPath() { return /databases/$(db)/documents/users/$(request.auth.uid); }
+    function hasProf() { return signed() && exists(profPath()); }
+    function prof() { return get(profPath()).data; }
+    function active() { return hasProf() && prof().on == true; }
+    function isAdm() { return active() && prof().adm == true; }
+    function isEmb() { return active() && (prof().rol == 'e' || prof().adm == true); }
+    function pinOk(d) { return d.pin == get(/databases/$(db)/documents/config/secret).data.pin; }
+
+    match /config/secret {
+      allow read: if false;
+      allow update: if isAdm() && request.resource.data.pin is string && request.resource.data.pin.matches('^[0-9]{4}$');
+    }
+
+    match /users/{uid} {
+      allow read: if signed() && (request.auth.uid == uid || isEmb());
+      allow create: if signed() && request.auth.uid == uid
+        && request.resource.data.adm == false && request.resource.data.on == true
+        && request.resource.data.u is string && request.resource.data.n is string
+        && (request.resource.data.rol == 'j' || (request.resource.data.rol == 'e' && pinOk(request.resource.data)));
+      allow update: if isAdm()
+        || (signed() && request.auth.uid == uid
+            && request.resource.data.adm == resource.data.adm
+            && request.resource.data.on == resource.data.on
+            && (request.resource.data.rol == resource.data.rol
+                || (request.resource.data.rol == 'e' && pinOk(request.resource.data))
+                || request.resource.data.rol == 'j'));
+      allow delete: if false;
+    }
+
+    match /regs/{id} {
+      allow read: if isEmb() || (signed() && resource.data.uid == request.auth.uid);
+      allow create: if active() && request.resource.data.uid == request.auth.uid;
+      allow update: if isEmb() || (active() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid);
+      allow delete: if false;
+    }
+
+    match /env/{id} {
+      allow read: if active();
+      allow write: if isEmb();
+    }
+
+    match /cos/{cod} {
+      allow read, write: if active();
+    }
+  }
+}
