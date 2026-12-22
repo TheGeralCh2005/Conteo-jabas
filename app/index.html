@@ -165,6 +165,7 @@ h3.s{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--s50
 .help p{margin:0 0 10px;color:var(--s600)}.help b{color:var(--s900)}
 .wlogo{display:block;width:72px;height:72px;margin:0 auto 6px;border-radius:18px}
 /* inicio de sesión */
+#pendScr{position:fixed;top:0;left:0;right:0;bottom:0;z-index:31;overflow-y:auto;color:#fff}#pendScr .bg{position:fixed;top:0;left:0;right:0;bottom:0;background:#5a1a1f url(fundo.jpg) center/cover;transform:scale(1.04)}#pendScr .bg::after{content:"";position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(120,20,40,.62) 0%,rgba(205,80,70,.30) 38%,rgba(170,60,40,.40) 62%,rgba(58,10,16,.86) 100%)}#pendScr .pico{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;margin:0 auto 14px}#pendScr .pico svg{width:30px;height:30px}#pendScr p.t{text-align:center;line-height:1.5;opacity:.92;margin:6px 0 16px}#pendScr .lnk2{display:block;width:100%;margin-top:10px;background:none;border:1.5px solid rgba(255,255,255,.45);color:#fff;border-radius:14px;padding:12px;font:600 15px Inter,sans-serif}#pendScr .live{display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;opacity:.8;margin-top:14px}#pendScr .live i{width:8px;height:8px;border-radius:50%;background:#4ade80;animation:pl 1.6s infinite}@keyframes pl{50%{opacity:.25}}.pend-card{border:1.5px solid #fcd34d;background:#fffbeb;border-radius:16px;padding:12px 14px;margin-bottom:10px}.pend-card b{display:block;font-size:16px}.pend-card small{color:#64748b}.pend-card .row2{margin:10px 0 0}.badge{display:inline-block;min-width:20px;padding:1px 7px;border-radius:999px;background:#D71920;color:#fff;font-size:12px;font-weight:700;margin-left:8px}
 #login{position:fixed;top:0;left:0;right:0;bottom:0;z-index:30;overflow-y:auto;color:#fff}
 #login .bg{position:fixed;top:0;left:0;right:0;bottom:0;background:#5a1a1f url(fundo.jpg) center/cover;transform:scale(1.04)}
 #login .bg::after{content:"";position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(120,20,40,.62) 0%,rgba(205,80,70,.30) 38%,rgba(170,60,40,.40) 62%,rgba(58,10,16,.86) 100%)}
@@ -210,6 +211,7 @@ h3.s{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--s50
 </style>
 </head>
 <body>
+<div id="pendScr" class="hide"><div class="bg"></div><div class="lg"><img class="lg-logo" src="wordmark.png" alt="Pedregal"><div class="glass" style="margin-top:26px"><div class="pico" data-i="clock"></div><h1>Cuenta en revisión</h1><p class="t" id="pendTxt"></p><button class="lg-btn" id="pendChk" type="button">Revisar ahora</button><button class="lnk2" id="pendGo" type="button">Anotar mientras tanto</button><button class="lnk2" id="pendOut" type="button" style="border:0;opacity:.8">Cerrar sesión</button><div class="live"><i></i><span>Se abrirá sola cuando te aprueben</span></div></div></div></div>
 <div id="login" class="hide">
   <div class="bg"></div>
   <div class="lg">
@@ -286,7 +288,7 @@ h3.s{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--s50
 
 <script>
 'use strict';
-var VERSION='2.4';
+var VERSION='2.5';
 /* ---------- Modo app nativa (APK con Capacitor) ---------- */
 var NATIVE=false,CapFS=null,CapShare=null;
 try{NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -414,7 +416,7 @@ window.addEventListener('popstate',function(){
 function renderTop(){$('#grpLbl').textContent=esEmb()?'Rol':'Cuadrilla';$('#grpTxt').textContent=esEmb()?'Embarcador':'Grupo '+(cfg.grupo||'--');$('#totTop').textContent=S.total;
   var d=$('#dayTxt'),isHoy=S.fecha===hoy();d.textContent=(isHoy?'Hoy ':'Día ')+fFecha(S.fecha).slice(0,5);d.classList.toggle('old',!isHoy)}
 function renderNav(){var it=esEmb()?[['panel','chart','Panel'],['totales','crate','Detalle'],['mas','menu','Más']]:[['anotar','pencil','Anotar'],['totales','crate','Totales'],['mas','menu','Más']];
-  $('#nav').innerHTML=it.map(function(x){return '<button data-v="'+x[0]+'" class="'+(S.view===x[0]?'on':'')+'"><span class="pill">'+ic(x[1])+'</span><span class="lb">'+x[2]+'</span>'+(x[0]==='mas'&&needBk()?'<span class="dot"></span>':'')+'</button>'}).join('')}
+  $('#nav').innerHTML=it.map(function(x){return '<button data-v="'+x[0]+'" class="'+(S.view===x[0]?'on':'')+'"><span class="pill">'+ic(x[1])+'</span><span class="lb">'+x[2]+'</span>'+(x[0]==='mas'&&(needBk()||(esAdmin()&&SOL.n))?'<span class="dot"></span>':'')+'</button>'}).join('')}
 function renderAnotar(){
   $('#codPre').textContent=cfg.grupo;
   $('#codVal').innerHTML=esc(S.cod)+(S.mode==='cod'&&S.cod.length<2?'<span class="cur"></span>':'');
@@ -471,7 +473,7 @@ function renderPanel(){
 var MENU_J=[['cerrar','flag','Cerrar el día'],['sync','cloudup','Actualizar datos al embarcador'],['enviarwa','chat','Enviar por WhatsApp al embarcador'],['recientes','clock','Últimos registros'],['cosechadores','users','Cosechadores'],['resumen','chat','Resumen por WhatsApp'],['excel','table','Exportar a Excel'],['recuperar','clouddown','Recuperar mis apuntes de la nube'],['restaurar','restore','Restaurar mi respaldo'],['seguridad','shield','Seguridad de datos'],['dia','cal','Cambiar de día'],['ajustes','gear','Ajustes'],['ayuda','help','Cómo usar la app']];
 var MENU_E=[['cerrar','flag','Cerrar el día'],['cuadre','scale','Cuadre con el embarcador'],['sync','clouddown','Actualizar desde la nube'],['unir','down','Recibir registros por WhatsApp'],['recientes','clock','Últimos registros'],['cosechadores','users','Cosechadores'],['resumen','chat','Resumen por WhatsApp'],['excel','table','Exportar a Excel'],['seguridad','shield','Seguridad de datos'],['dia','cal','Cambiar de día'],['ajustes','gear','Ajustes'],['ayuda','help','Cómo usar la app']];
 function renderMas(){var nm=ME?ME.n:cfg.autor||'';$('#perfilN').textContent=nm;$('#avatar').textContent=nm.split(/\s+/).filter(Boolean).slice(0,2).map(function(w){return w[0]}).join('').toUpperCase();$('#perfil').textContent=(esEmb()?'Embarcador':'Javero')+(esAdmin()?' · Administrador':'')+(cfg.grupo&&!esEmb()?' · Grupo '+cfg.grupo:'');$('#mBan').innerHTML=bannerPend()+bannerBk();
-  var items=(esEmb()?MENU_E:MENU_J).slice();if(esAdmin())items.splice(0,0,['cuentas','key','Cuentas y roles']);if(instEvt)items.push(['instalar','down','Instalar en el celular']);items.push(['salir','logout','Cerrar sesión']);
+  var items=(esEmb()?MENU_E:MENU_J).slice();if(esAdmin())items.splice(0,0,['cuentas','key','Cuentas y roles'+(SOL.n?'<span class="badge">'+SOL.n+'</span>':'')]);if(instEvt)items.push(['instalar','down','Instalar en el celular']);items.push(['salir','logout','Cerrar sesión']);
   $('#menu').innerHTML=items.map(function(x){return '<button class="li" data-go="'+x[0]+'">'+ic(x[1])+'<span class="n">'+x[2]+'</span>'+ic('chev','chev')+'</button>'}).join('');
   var el=$('#infoApp');el.textContent='Versión '+VERSION+' · equipo '+cfg.dev+' · Íconos: Font Awesome Free (CC BY 4.0) · Fuentes: Inter y Lora (OFL)'}
 function renderAll(){renderSync();renderTop();renderNav();if(!esEmb())renderAnotar();if(S.view==='totales')renderTotales();if(S.view==='panel')renderPanel();if(S.view==='mas')renderMas();refreshSheets()}
@@ -772,14 +774,25 @@ function setLgMode(m){lgMode=m;var up=m==='up';$('#lgTitle').textContent=up?'Cre
   $('#fN').classList.toggle('hide',!up);$('#fR').classList.toggle('hide',!up);$('#lgRow').classList.toggle('hide',up);$('#lgQ').textContent=up?'¿Ya tienes una cuenta?':'¿No tienes una cuenta?';$('#lgSw').textContent=up?'Iniciar sesión':'Crear cuenta';
   $('#lgBtn').innerHTML=(up?'Crear cuenta':'Ingresar')+ic(up?'userplus':'login');$('#lgP').autocomplete=up?'new-password':'current-password';$('#lgErr').textContent='';$('#fPin').classList.toggle('hide',$('#lgRol').value!=='e')}
 function showLogin(){ME=null;setLgMode('in');$('#login').classList.remove('hide');if(!hayCrypto())$('#lgErr').textContent='Abre la app desde su enlace https para iniciar sesión.'}
-function entrar(a){ME={uid:a.uid,u:a.u,n:a.n,rol:a.rol,adm:!!a.adm};cfg.autor=a.n;cfg.rol=a.rol;saveCfg();$('#login').classList.add('hide');S.view=home();show(home());renderAll();
-  if(!esEmb()&&!cfg.grupo)setTimeout(pedirGrupo,250);setTimeout(function(){refrescarPerfil();syncNow(false);if(!esEmb()&&!lsGet('pm_'+a.uid,0))recuperarMios(false)},400)}
-async function refrescarPerfil(){if(!ME||!TOK)return;try{var p=await fsGetDoc('users/'+ME.uid);if(!p||p.on===false){cerrarSesion();alertBox('Tu cuenta fue desactivada por el administrador.');return}
+function entrar(a){ME={uid:a.uid,u:a.u,n:a.n,rol:a.rol,adm:!!a.adm,pend:!!a.pend};cfg.autor=a.n;cfg.rol=a.rol;saveCfg();$('#login').classList.add('hide');S.view=home();show(home());renderAll();
+  if(!esEmb()&&!cfg.grupo&&!a.pend)setTimeout(pedirGrupo,250);if(ME.pend){mostrarPend(true);setTimeout(refrescarPerfil,400);return}mostrarPend(false);
+  setTimeout(function(){refrescarPerfil();syncNow(false);if(!esEmb()&&!lsGet('pm_'+a.uid,0))recuperarMios(false);revisarSolicitudes()},400)}
+/* cuenta pendiente de aprobación */
+var PEND_T=null;
+function mostrarPend(on){var el=$('#pendScr');if(!on){el.classList.add('hide');clearInterval(PEND_T);PEND_T=null;return}
+  $('#pendTxt').innerHTML='Hola <b>'+esc(ME.n.split(' ')[0])+'</b>. El administrador debe aprobar tu cuenta'+(esEmb()?' de <b>embarcador</b>':'')+'. Puedes anotar mientras tanto: tus apuntes se guardan en el celular y se envían solos cuando te aprueben.';
+  $('#pendScr .pico').innerHTML=ic('clock');el.classList.remove('hide');if(!PEND_T)PEND_T=setInterval(function(){if(!document.hidden)refrescarPerfil()},15000)}
+function aprobado(){ME.pend=false;var a={uid:ME.uid,u:ME.u,n:ME.n,rol:ME.rol,adm:ME.adm};guardarSesion(a,!!localStorage.getItem('ses2'));var cache=lsGet('accc',{});if(cache[a.u]){cache[a.u].pend=false;lsSet('accc',cache)}
+  mostrarPend(false);vibr([120,60,120]);renderAll();Promise.resolve(alertBox('El administrador aprobó tu cuenta. Ya puedes enviar tus apuntes.',ic('check')+'¡Cuenta aprobada!')).then(function(){if(!esEmb()&&!cfg.grupo)pedirGrupo()});syncNow(false);if(!esEmb()&&!lsGet('pm_'+ME.uid,0))recuperarMios(false)}
+async function refrescarPerfil(){if(!ME||!TOK)return;try{var p=await fsGetDoc('users/'+ME.uid);if(p&&p.rej){mostrarPend(false);cerrarSesion();alertBox('El administrador rechazó esta cuenta. Habla con él si crees que es un error.');return}
+  if(p&&p.on===false&&p.pend){if(!ME.pend){ME.pend=true;mostrarPend(true)}return}
+  if(!p||p.on===false){mostrarPend(false);cerrarSesion();alertBox('Tu cuenta fue desactivada por el administrador.');return}
+  if(ME.pend){ME.rol=p.rol;ME.adm=!!p.adm;ME.n=p.n;aprobado()}
   var cambio=p.rol!==ME.rol||!!p.adm!==ME.adm||p.n!==ME.n;if(cambio){var a={uid:ME.uid,u:p.u,n:p.n,rol:p.rol,adm:!!p.adm};guardarSesion(a,!!localStorage.getItem('ses2'));var cache=lsGet('accc',{});if(cache[a.u]){cache[a.u].rol=a.rol;cache[a.u].adm=a.adm;cache[a.u].n=a.n;lsSet('accc',cache)}entrar(a)}}
   catch(e){if(/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN/.test(String(e.code))){cerrarSesion();alertBox('Tu sesión venció. Vuelve a ingresar con señal.')}}}
 async function pedirGrupo(){while(!cfg.grupo){var v=await formBox('Tu grupo de cosecha',[{k:'g',label:'Número de grupo (2 números)',type:'number',attrs:'maxlength="2"',placeholder:'Ej: 12'}],'Listo',{noCancel:true,validate:function(x){return /^\d{1,2}$/.test(x.g.trim())?'':'Grupo de 1 o 2 números'}});if(v){cfg.grupo=pad2(parseInt(v.g,10));saveCfg()}}renderAll()}
 function valUsuario(u){return /^[a-z0-9._-]{3,20}$/.test(u)?'':'Usuario de 3 a 20 letras o números, sin espacios'}
-async function cacheLocal(a,pw){try{var salt=nuevaSal(),cache=lsGet('accc',{});cache[a.u]={uid:a.uid,u:a.u,n:a.n,rol:a.rol,adm:!!a.adm,salt:salt,hash:await hashClave(pw,salt),rt:TOK&&TOK.rt};lsSet('accc',cache)}catch(e){}}
+async function cacheLocal(a,pw){try{var salt=nuevaSal(),cache=lsGet('accc',{});cache[a.u]={uid:a.uid,u:a.u,n:a.n,rol:a.rol,adm:!!a.adm,pend:!!a.pend,salt:salt,hash:await hashClave(pw,salt),rt:TOK&&TOK.rt};lsSet('accc',cache)}catch(e){}}
 var fails=0,lockUntil=0;
 async function doLogin(e){e.preventDefault();var err=$('#lgErr'),btn=$('#lgBtn');err.textContent='';
   if(!hayCrypto()){err.textContent='Abre la app desde su enlace https para iniciar sesión.';return}
@@ -791,21 +804,21 @@ async function doLogin(e){e.preventDefault();var err=$('#lgErr'),btn=$('#lgBtn')
   btn.disabled=true;btn.textContent=up?'Creando cuenta…':'Verificando…';
   try{var a;
     if(up){var r=await fbAuth('signUp',{email:mail(u),password:pw,returnSecureToken:true});saveTok(r.localId,r.idToken,r.refreshToken,r.expiresIn);
-      var prof={u:u,n:n,rol:rol,adm:false,on:true,creado:Date.now()};if(rol==='e')prof.pin=pin;
+      var prof={u:u,n:n,rol:rol,adm:false,on:false,pend:true,creado:Date.now()};if(rol==='e')prof.pin=pin;
       try{await fsCommit([wSet('users/'+r.localId,prof)])}catch(x){await fbAuth('delete',{idToken:r.idToken}).catch(function(){});TOK=null;try{localStorage.removeItem('fbt')}catch(y){}
         if(/PERMISSION_DENIED/.test(String(x.code))){err.textContent=rol==='e'?'PIN de embarcador incorrecto.':'No se pudo crear la cuenta.';return}throw x}
-      a={uid:r.localId,u:u,n:n,rol:rol,adm:false}}
+      a={uid:r.localId,u:u,n:n,rol:rol,adm:false,pend:true}}
     else{try{var r2=await fbAuth('signInWithPassword',{email:mail(u),password:pw,returnSecureToken:true});saveTok(r2.localId,r2.idToken,r2.refreshToken,r2.expiresIn);
-        var p=await fsGetDoc('users/'+r2.localId);if(!p){err.textContent='Tu cuenta está incompleta. Crea una cuenta nueva.';return}if(p.on===false){err.textContent='Tu cuenta está desactivada. Habla con el administrador.';return}
-        a={uid:r2.localId,u:u,n:p.n,rol:p.rol,adm:!!p.adm}}
+        var p=await fsGetDoc('users/'+r2.localId);if(!p){err.textContent='Tu cuenta está incompleta. Crea una cuenta nueva.';return}if(p.rej){err.textContent='El administrador rechazó esta cuenta.';return}if(p.on===false&&!p.pend){err.textContent='Tu cuenta está desactivada. Habla con el administrador.';return}
+        a={uid:r2.localId,u:u,n:p.n,rol:p.rol,adm:!!p.adm,pend:p.on===false&&!!p.pend}}
       catch(x){if(x.code!=='NET')throw x;
         var c=lsGet('accc',{})[u];if(!c){err.textContent='Sin señal. La primera vez en este celular necesitas internet para ingresar.';return}
         if((await hashClave(pw,c.salt))!==c.hash){fails++;if(fails>=5){lockUntil=Date.now()+30000;fails=0}err.textContent='Usuario o contraseña incorrectos.';return}
-        TOK={uid:c.uid,it:'',rt:c.rt,exp:0};lsSet('fbt',TOK);a={uid:c.uid,u:c.u,n:c.n,rol:c.rol,adm:!!c.adm};pw=null}}
-    if(pw)await cacheLocal(a,pw);fails=0;guardarSesion(a,up||$('#lgR').checked);$('#lgP').value='';$('#lgPin').value='';entrar(a);toast(ic('check')+' Hola, '+esc(a.n.split(' ')[0]))}
+        TOK={uid:c.uid,it:'',rt:c.rt,exp:0};lsSet('fbt',TOK);a={uid:c.uid,u:c.u,n:c.n,rol:c.rol,adm:!!c.adm,pend:!!c.pend};pw=null}}
+    if(pw)await cacheLocal(a,pw);fails=0;guardarSesion(a,up||$('#lgR').checked);$('#lgP').value='';$('#lgPin').value='';entrar(a);if(!a.pend)toast(ic('check')+' Hola, '+esc(a.n.split(' ')[0]))}
   catch(x){fails++;if(fails>=5){lockUntil=Date.now()+30000;fails=0}err.textContent=errTxt(x);vibr(120)}
   finally{btn.disabled=false;btn.innerHTML=(lgMode==='up'?'Crear cuenta':'Ingresar')+ic(lgMode==='up'?'userplus':'login')}}
-function cerrarSesion(){try{localStorage.removeItem('ses2');sessionStorage.removeItem('ses2');localStorage.removeItem('fbt')}catch(e){}TOK=null;var u=ME?ME.u:'';while(sheets.length)closeSheet(sheets[sheets.length-1]);$('#lgU').value=u;showLogin()}
+function cerrarSesion(){mostrarPend(false);try{localStorage.removeItem('ses2');sessionStorage.removeItem('ses2');localStorage.removeItem('fbt')}catch(e){}TOK=null;var u=ME?ME.u:'';while(sheets.length)closeSheet(sheets[sheets.length-1]);$('#lgU').value=u;showLogin()}
 async function salir(){var p=pendCount();if(!await confirmBox(ic('logout')+'Cerrar sesión','<p>¿Salir de la cuenta de <b>'+esc(ME?ME.n:'')+'</b>? Tus registros se quedan guardados en el celular.</p>'+(p?'<p class="warn">Tienes '+p+' registros sin enviar al embarcador. Toca Actualizar antes de salir.</p>':''),'Cerrar sesión',true))return;cerrarSesion()}
 /* sincronización */
 var SY={busy:false,last:lsGet('lastSync',0),err:'',timer:null};
@@ -846,7 +859,7 @@ async function recuperarMios(manual){if(!ME||esEmb())return;if(!TOK){if(manual)a
     return put.length}
   catch(e){if(manual)alertBox(esc(errTxt(e)),ic('alert')+'No se pudo recuperar')}}
 setInterval(revisarPendientes,5*60000);
-async function syncNow(manual){if(SY.busy||!ME)return false;if(!TOK){if(manual)fallbackSinNube('Inicia sesión con señal una vez para activar la nube.');return false}
+async function syncNow(manual){if(SY.busy||!ME)return false;if(ME.pend){if(manual){refrescarPerfil();alertBox('Tu cuenta aún no está aprobada. Tus apuntes se guardan en el celular y se enviarán solos cuando el administrador te apruebe.',ic('clock')+'Cuenta en revisión')}return false}if(!TOK){if(manual)fallbackSinNube('Inicia sesión con señal una vez para activar la nube.');return false}
   SY.busy=true;renderSync();var ok=false;
   try{var n=await pushCloud();var nuevos=0;if(esEmb())nuevos=await pullCloud();await pullCos();await loadRaw();mirror();SY.last=Date.now();lsSet('lastSync',SY.last);SY.err='';ok=true;renderAll();
     if(manual)toast(ic('ok')+' '+(esEmb()?'Panel actualizado'+(nuevos?': '+nuevos+' registros nuevos':''):'Datos enviados al embarcador'+(n?' ('+n+')':'')))}
@@ -859,22 +872,34 @@ async function fallbackSinNube(msg){if(esEmb()){toast(ic('wifi')+' Sin señal. S
   if(v)exportarJSON(false)}
 function renderSync(){var b=$('#syncBtn');if(!b)return;if(!ME){b.innerHTML='';return}var p=pendCount();
   var late=pendTarde();b.className='sync'+(SY.busy?' busy':'')+(late?' late':(!esEmb()&&p?' pend':''));
+  if(ME.pend){b.className='sync pend';b.innerHTML='<span>'+ic('clock')+'En revisión</span><small>Esperando aprobación</small>';return}
   var t=SY.busy?'Actualizando…':esEmb()?'Actualizar':(p?'Actualizar · '+p:'Al día');
   b.innerHTML='<span>'+ic(SY.busy?'spin':esEmb()?'clouddown':(p?'cloudup':'ok'))+t+'</span><small>'+(late?'Sin subir '+hace(pendDesde()):SY.last?'Hace '+hace(SY.last).replace('hace ',''):'Sin actualizar')+'</small>'}
 window.addEventListener('online',function(){syncNow(false)});
 setInterval(function(){if(ME&&esEmb()&&!document.hidden&&(S.view==='panel'||S.view==='totales'))syncNow(false)},60000);
 /* administración de cuentas */
+var SOL={n:0,ids:[]};
+async function revisarSolicitudes(){if(!ME||!esAdmin()||ME.pend||!TOK)return;try{var l=await fsQuery('users','pend',true);l=l.filter(function(a){return a.on===false&&!a.rej});
+  var nuevos=l.filter(function(a){return SOL.ids.indexOf(a._id)<0});SOL={n:l.length,ids:l.map(function(a){return a._id})};renderNav();if(S.view==='mas')renderMas();refreshSheets();
+  if(nuevos.length){vibr([100,50,100]);toast(ic('user')+' '+(nuevos.length===1?esc(nuevos[0].n)+' pide acceso':nuevos.length+' cuentas piden acceso'),'Revisar',function(){verCuentas()},8000)}}catch(e){}}
+setInterval(function(){if(!document.hidden)revisarSolicitudes()},60000);
 function verCuentas(){var users=null,errU='';var o=sheet('Cuentas y roles',function(o){
-  o.body.innerHTML='<div class="row2"><button class="pri" data-a="pin">'+ic('key')+'Cambiar PIN de embarcador</button></div>'+
-   (users?'<div class="list">'+users.map(function(a){return '<button class="li" data-a="edit" data-id="'+esc(a._id)+'">'+ic(a.adm?'key':'user')+'<span class="n">'+esc(a.n)+'<small>@'+esc(a.u)+' · '+(RL[a.rol]||a.rol)+(a.adm?' · Administrador':'')+(a.on===false?' · Desactivada':'')+'</small></span>'+ic('chev','chev')+'</button>'}).join('')+'</div>':'<p class="hint">'+(errU||'Cargando cuentas…')+'</p>')+
-   '<p class="hint">Cada persona crea su cuenta en el inicio de sesión. El javero entra directo; el embarcador necesita el PIN. Aquí puedes cambiar roles, dar permiso de administrador o desactivar cuentas. Si alguien olvida su contraseña, desactiva su cuenta y que cree una nueva.</p>';
+  var pend=users?users.filter(function(a){return a.on===false&&a.pend&&!a.rej}):[],resto=users?users.filter(function(a){return pend.indexOf(a)<0}):null;
+  o.body.innerHTML=(pend.length?'<h3 class="s">Por aprobar ('+pend.length+')</h3>'+pend.map(function(a){return '<div class="pend-card"><b>'+esc(a.n)+'</b><small>@'+esc(a.u)+' · quiere ser '+(RL[a.rol]||a.rol)+(a.creado?' · '+hace(a.creado):'')+'</small><div class="row2"><button data-a="rej" data-id="'+esc(a._id)+'">'+ic('x')+'Rechazar</button><button class="pri" data-a="ok" data-id="'+esc(a._id)+'">'+ic('check')+'Aprobar</button></div></div>'}).join(''):'')+
+   '<div class="row2"><button class="pri" data-a="pin">'+ic('key')+'Cambiar PIN de embarcador</button></div>'+
+   (resto?'<h3 class="s">Cuentas</h3><div class="list">'+resto.map(function(a){return '<button class="li" data-a="edit" data-id="'+esc(a._id)+'">'+ic(a.adm?'key':'user')+'<span class="n">'+esc(a.n)+'<small>@'+esc(a.u)+' · '+(RL[a.rol]||a.rol)+(a.adm?' · Administrador':'')+(a.rej?' · Rechazada':a.on===false?' · Desactivada':'')+'</small></span>'+ic('chev','chev')+'</button>'}).join('')+'</div>':'<p class="hint">'+(errU||'Cargando cuentas…')+'</p>')+
+   '<p class="hint">Cada persona crea su cuenta en el inicio de sesión y queda <b>por aprobar</b> hasta que la apruebes aquí; su app se abre sola al aprobarla. El embarcador además necesita el PIN. Aquí también puedes cambiar roles, dar permiso de administrador o desactivar cuentas. Si alguien olvida su contraseña, desactiva su cuenta y que cree una nueva.</p>';
   o.body.onclick=async function(e){var b=e.target.closest('[data-a]');if(!b)return;
+    if((b.dataset.a==='ok'||b.dataset.a==='rej')&&users){var ac=users.find(function(x){return x._id===b.dataset.id});if(!ac)return;var ok=b.dataset.a==='ok';
+      if(!ok&&!(await dialog({title:ic('alert')+'¿Rechazar cuenta?',body:'<p><b>'+esc(ac.n)+'</b> (@'+esc(ac.u)+') no podrá usar la app.</p>',buttons:[{t:'Cancelar',v:false},{t:'Rechazar',v:true,cls:'btn-d'}]})))return;
+      b.disabled=true;try{await fsPatch('users/'+ac._id,ok?{on:true,pend:false}:{pend:false,rej:true});ac.on=ok;ac.pend=false;ac.rej=!ok;SOL.ids=SOL.ids.filter(function(i){return i!==ac._id});SOL.n=SOL.ids.length;renderNav();o.render(o);
+        toast(ic('check')+' '+esc(ac.n.split(' ')[0])+(ok?' aprobado. Su app se abrirá sola.':' rechazado'))}catch(x){b.disabled=false;alertBox(esc(errTxt(x)))}return}
     if(b.dataset.a==='pin'){var v=await formBox(ic('key')+'PIN de embarcador',[{k:'p',label:'Nuevo PIN (4 números)',type:'number',attrs:'maxlength="4"'}],'Guardar PIN',{validate:function(x){return /^\d{4}$/.test(x.p.trim())?'':'Deben ser 4 números'}});
       if(!v)return;try{await fsPatch('config/secret',{pin:v.p.trim()});toast(ic('check')+' PIN actualizado')}catch(x){alertBox(esc(errTxt(x)))}}
     else if(b.dataset.a==='edit'&&users){var ac=users.find(function(x){return x._id===b.dataset.id});if(!ac)return;var self=ac._id===ME.uid;
       var r=await formBox(ic('user')+esc(ac.n),[{k:'r',label:'Rol',type:'select',value:ac.rol,opts:[['j','Javero'],['e','Embarcador']]},{k:'ad',label:'Administrador',type:'select',value:ac.adm?'1':'0',opts:[['0','No'],['1','Sí']]},{k:'on',label:'Estado',type:'select',value:ac.on===false?'0':'1',opts:[['1','Activa'],['0','Desactivada']]}],'Guardar',
         {noFocus:true,body:'<p class="hint">@'+esc(ac.u)+'</p>',validate:function(x){return (self&&x.ad==='0')?'No puedes quitarte el rol de administrador':(self&&x.on==='0')?'No puedes desactivar tu propia cuenta':''}});
-      if(!r)return;try{await fsPatch('users/'+ac._id,{rol:r.r,adm:r.ad==='1',on:r.on==='1'});ac.rol=r.r;ac.adm=r.ad==='1';ac.on=r.on==='1';o.render(o);toast(ic('check')+' Cuenta actualizada');if(self)refrescarPerfil()}catch(x){alertBox(esc(errTxt(x)))}}}});
+      if(!r)return;try{await fsPatch('users/'+ac._id,{rol:r.r,adm:r.ad==='1',on:r.on==='1',pend:false,rej:false});ac.pend=false;ac.rej=false;ac.rol=r.r;ac.adm=r.ad==='1';ac.on=r.on==='1';o.render(o);toast(ic('check')+' Cuenta actualizada');if(self)refrescarPerfil()}catch(x){alertBox(esc(errTxt(x)))}}}});
   fsQuery('users').then(function(l){users=l.sort(function(a,b){return a.n<b.n?-1:1});o.render(o)}).catch(function(e){errU=errTxt(e);o.render(o)})}
 /* ---------- Días, perfil, ayuda ---------- */
 function verDias(){sheet('Cambiar de día',function(o){o.body.innerHTML='<p class="hint">Cargando…</p>';
@@ -939,6 +964,9 @@ setInterval(function(){if(S.view==='anotar'&&S.cod.length===2&&!document.hidden)
 
 $('#lgForm').onsubmit=doLogin;
 $('#lgEye').onclick=function(){var p=$('#lgP'),v=p.type==='password';p.type=v?'text':'password';this.innerHTML=ic(v?'eyeoff':'eye')};
+$('#pendChk').onclick=function(){var b=this;b.disabled=true;b.textContent='Revisando…';refrescarPerfil().then(function(){b.disabled=false;b.textContent='Revisar ahora';if(ME&&ME.pend)toast(ic('clock')+' Aún no te aprueban')})};
+$('#pendGo').onclick=function(){$('#pendScr').classList.add('hide');if(!esEmb()&&!cfg.grupo)setTimeout(pedirGrupo,200)};
+$('#pendOut').onclick=function(){salir()};
 $('#lgSw').onclick=function(){setLgMode(lgMode==='in'?'up':'in')};
 $('#lgRol').onchange=function(){$('#fPin').classList.toggle('hide',this.value!=='e')};
 $('#lgForgot').onclick=function(){alertBox('<p>Pide al <b>administrador</b> que desactive tu cuenta anterior y crea una cuenta nueva con otro usuario.</p><p>Tus registros guardados en este celular no se pierden.</p>',ic('lock')+'¿Olvidaste tu clave?')};

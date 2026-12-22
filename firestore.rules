@@ -1,6 +1,7 @@
 rules_version = '2';
 // Reglas de seguridad de Pedregal Conteo
-// - Javero: crea su cuenta libremente, sube y ve solo sus registros.
+// - Toda cuenta nueva queda pendiente (on=false, pend=true) hasta que el administrador la aprueba.
+// - Javero: sube y ve solo sus registros (solo con cuenta aprobada).
 // - Embarcador: necesita el PIN al registrarse; ve los registros de todos y registra envíos.
 // - Administrador: cambia roles, activa/desactiva cuentas y el PIN.
 // - El PIN (config/secret) nunca se puede leer desde la app.
@@ -23,13 +24,15 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signed() && (request.auth.uid == uid || isEmb());
       allow create: if signed() && request.auth.uid == uid
-        && request.resource.data.adm == false && request.resource.data.on == true
+        && request.resource.data.adm == false && request.resource.data.on == false && request.resource.data.pend == true
         && request.resource.data.u is string && request.resource.data.n is string
         && (request.resource.data.rol == 'j' || (request.resource.data.rol == 'e' && pinOk(request.resource.data)));
       allow update: if isAdm()
         || (signed() && request.auth.uid == uid
             && request.resource.data.adm == resource.data.adm
             && request.resource.data.on == resource.data.on
+            && request.resource.data.get('pend', false) == resource.data.get('pend', false)
+            && request.resource.data.get('rej', false) == resource.data.get('rej', false)
             && (request.resource.data.rol == resource.data.rol
                 || (request.resource.data.rol == 'e' && pinOk(request.resource.data))
                 || request.resource.data.rol == 'j'));
