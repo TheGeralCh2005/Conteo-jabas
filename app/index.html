@@ -286,7 +286,7 @@ h3.s{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--s50
 
 <script>
 'use strict';
-var VERSION='2.3';
+var VERSION='2.4';
 /* ---------- Modo app nativa (APK con Capacitor) ---------- */
 var NATIVE=false,CapFS=null,CapShare=null;
 try{NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -732,13 +732,23 @@ async function idToken(){if(!TOK){var e=new Error('Sesión sin conexión a la nu
   saveTok(r.user_id,r.id_token,r.refresh_token,r.expires_in);return TOK.it}
 function fv(v){if(v===null||v===undefined)return{nullValue:null};if(typeof v==='boolean')return{booleanValue:v};if(typeof v==='number')return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};
   if(Array.isArray(v))return{arrayValue:{values:v.map(fv)}};if(typeof v==='object'){var f={};for(var k in v)f[k]=fv(v[k]);return{mapValue:{fields:f}}}return{stringValue:String(v)}}
-function enc(o){var f={};for(var k in o)if(o[k]!==undefined&&k!=='sy'&&k!=='_id')f[k]=fv(o[k]);return f}
+function enc(o){var f={};for(var k in o)if(o[k]!==undefined&&k!=='sy'&&k!=='_id'&&k!=='up')f[k]=fv(o[k]);return f}
 function dv(x){if('stringValue' in x)return x.stringValue;if('integerValue' in x)return parseInt(x.integerValue,10);if('doubleValue' in x)return x.doubleValue;if('booleanValue' in x)return x.booleanValue;
   if('arrayValue' in x)return (x.arrayValue.values||[]).map(dv);if('mapValue' in x)return dec(x.mapValue.fields||{});if('timestampValue' in x)return x.timestampValue;return null}
 function dec(f){var o={};for(var k in f)o[k]=dv(f[k]);return o}
 async function fs(method,path,body){var t=await idToken();return xfetch(FSB+path,{method:method,headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})}
 async function fsGetDoc(p){try{var d=await fs('GET','/'+p);return dec(d.fields||{})}catch(e){if(e.code==='NOT_FOUND')return null;throw e}}
-function wSet(p,o){return {update:{name:FSN+'/'+p,fields:enc(o)}}}
+function wSet(p,o){return {update:{name:FSN+'/'+p,fields:enc(o)},updateTransforms:[{fieldPath:'up',setToServerValue:'REQUEST_TIME'}]}}
+/* lectura incremental: solo trae lo que cambió desde la última vez (marca 'up' del servidor) */
+function tsMs(t){var m=/^(.*?)(\.\d+)?Z$/.exec(t||'');return m?Date.parse(m[1]+'Z')+(m[2]?parseFloat(m[2]):0)*1000:0}
+async function fsSince(col,key,eqF,eqV){var cur=lsGet(key,''),q={structuredQuery:{from:[{collectionId:col}]}};
+  if(cur)q.structuredQuery.where={fieldFilter:{field:{fieldPath:'up'},op:'GREATER_THAN_OR_EQUAL',value:{timestampValue:cur}}};
+  else if(eqF)q.structuredQuery.where={fieldFilter:{field:{fieldPath:eqF},op:'EQUAL',value:fv(eqV)}};
+  var r=await fs('POST',':runQuery',q),mx=cur,out=[];
+  (r||[]).forEach(function(x){if(!x.document)return;var f=x.document.fields||{},o=dec(f);o._id=x.document.name.split('/').pop();delete o.up;out.push(o);
+    var u=f.up&&f.up.timestampValue;if(u&&(!mx||tsMs(u)>tsMs(mx)))mx=u});
+  if(!mx&&out.length)mx=new Date(Date.now()-600000).toISOString();
+  return {docs:out,done:function(){if(mx&&mx!==cur)lsSet(key,mx)}}}
 async function fsCommit(w){for(var i=0;i<w.length;i+=400)await fs('POST',':commit',{writes:w.slice(i,i+400)})}
 async function fsQuery(col,field,val){var q={structuredQuery:{from:[{collectionId:col}]}};if(field)q.structuredQuery.where={fieldFilter:{field:{fieldPath:field},op:'EQUAL',value:fv(val)}};
   var r=await fs('POST',':runQuery',q);return (r||[]).filter(function(x){return x.document}).map(function(x){var o=dec(x.document.fields||{});o._id=x.document.name.split('/').pop();return o})}
@@ -812,12 +822,13 @@ async function pushCloud(){var now=Date.now(),all=await DB.all('reg'),mine=all.f
   if(w.length)await fsCommit(w);
   mine.forEach(function(r){r.sy=now});envs.forEach(function(x){x.sy=now});if(mine.length)await DB.putMany('reg',mine);if(envs.length)await DB.putMany('env',envs);
   lsSet('cosPend',[]);if(esEmb())lsSet('envDel',[]);return mine.length}
-async function pullCloud(){var rs=await fsQuery('regs','fecha',S.fecha),es=await fsQuery('env','fecha',S.fecha),put=[],pe=[];
+async function pullCloud(){var qr=await fsSince('regs','pcR_'+S.fecha,'fecha',S.fecha),qe=await fsSince('env','pcE_'+S.fecha,'fecha',S.fecha),put=[],pe=[];
+  var rs=qr.docs.filter(function(r){return r.fecha===S.fecha}),es=qe.docs.filter(function(x){return x.fecha===S.fecha});
   var loc=new Map((await DB.byF('reg',S.fecha)).map(function(r){return [r.id,r]})),le=new Map((await DB.byF('env',S.fecha)).map(function(x){return [x.id,x]}));
   rs.forEach(function(r){delete r._id;if(!r.id)return;var l=loc.get(r.id),rm=r.mt||r.ts;if(!l||rm>(l.mt||l.ts)){r.sy=rm;put.push(r)}});
   es.forEach(function(x){delete x._id;if(!x.id)return;var l=le.get(x.id),rm=x.mt||x.ts;if(!l||rm>(l.mt||l.ts)){x.sy=rm;pe.push(x)}});
-  if(put.length)await DB.putMany('reg',put);if(pe.length)await DB.putMany('env',pe);return put.length}
-async function pullCos(){var cs=await fsQuery('cos'),put=[];cs.forEach(function(c){if(c.cod&&c.nom&&S.cos.get(c.cod)!==c.nom)put.push({cod:c.cod,nom:c.nom})});if(put.length){await DB.putMany('cos',put);await loadCos()}}
+  if(put.length)await DB.putMany('reg',put);if(pe.length)await DB.putMany('env',pe);qr.done();qe.done();return put.length}
+async function pullCos(){var qc=await fsSince('cos','pcC'),cs=qc.docs,put=[];cs.forEach(function(c){if(c.cod&&c.nom&&S.cos.get(c.cod)!==c.nom)put.push({cod:c.cod,nom:c.nom})});if(put.length){await DB.putMany('cos',put);await loadCos()}qc.done()}
 function pendMios(){if(!ME||esEmb())return [];return S.regs.filter(function(r){return (!r.uid||r.uid===ME.uid)&&pendiente(r)})}
 function pendDesde(){var l=pendMios();return l.length?l.reduce(function(a,r){return Math.min(a,r.mt||r.ts)},Infinity):0}
 function pendTarde(){var d=pendDesde();return d&&Date.now()-d>3600000}
