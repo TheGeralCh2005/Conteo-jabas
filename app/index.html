@@ -198,6 +198,7 @@ h3.s{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--s50
 .sync{display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.32);border-radius:14px;padding:6px 12px;color:#fff;font-weight:700;font-size:12px;line-height:1.2;min-width:96px}
 .sync span{display:flex;align-items:center;gap:6px}.sync small{font-size:10px;font-weight:500;opacity:.8;margin-top:2px}
 .sync.pend{background:#fff;color:var(--red-d);border-color:#fff}.sync.pend small{color:var(--s500);opacity:1}
+.sync.late{background:#fef3c7;color:#92400e;border-color:#fde68a}.sync.late small{color:#b45309;opacity:1}
 .sync.busy .ic{animation:rot 1s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
 .bar{display:block;height:6px;background:var(--s100);border-radius:3px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--btn);border-radius:3px}.bar i.lo{background:#f59e0b}
 .seg{display:flex;background:var(--s100);border-radius:14px;padding:4px;margin-bottom:10px;gap:4px}.seg button{flex:1;padding:9px 6px;border-radius:10px;font-weight:700;font-size:13px;color:var(--s500);display:flex;align-items:center;justify-content:center;gap:6px}.seg button.on{background:#fff;color:var(--red-d);box-shadow:var(--sh)}
@@ -285,7 +286,7 @@ h3.s{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--s50
 
 <script>
 'use strict';
-var VERSION='2.2';
+var VERSION='2.3';
 /* ---------- Modo app nativa (APK con Capacitor) ---------- */
 var NATIVE=false,CapFS=null,CapShare=null;
 try{NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -436,7 +437,7 @@ function difMsg(env,tot){if(!S.env.length)return ['neu','Sin envíos del embarca
 function bannerBk(){if(!needBk())return '';return '<div class="banner">'+ic('archive')+'<span><b>'+pendBk()+'</b> registros sin respaldo</span><button data-go="respaldo">Respaldar</button></div>'}
 function stats3(){var env=envTotal();return '<div class="box3"><div class="stat"><small>Anotado</small><b>'+S.total+'</b></div><div class="stat"><small>Enviado</small><b>'+(S.env.length?env:'–')+'</b></div><div class="stat"><small>Diferencia</small><b>'+(S.env.length?env-S.total:'–')+'</b></div></div>'}
 function renderTotales(){
-  var m=difMsg(envTotal(),S.total);$('#tBan').innerHTML=bannerBk();
+  var m=difMsg(envTotal(),S.total);$('#tBan').innerHTML=bannerPend()+bannerBk();
   $('#tCuad').innerHTML='<button class="cuad" data-go="cuadre">'+stats3()+'<div class="msg '+m[0]+'">'+m[1]+'</div></button>';
   var q=S.q,arr=Array.from(S.tot.entries()).filter(function(e){return e[1].n>0&&(!q||e[0].indexOf(q)>=0)}).sort(porCodigo);
   $('#tList').innerHTML=arr.length?arr.map(function(e){var c=e[0];return '<button class="li" data-c="'+c+'"><span class="c"><span class="g">'+c.slice(0,2)+'</span>'+c.slice(2)+'</span><span class="n">'+(esc(nom(c))||'<span class="warn">sin nombre</span>')+'</span><span class="q">'+e[1].sum+'</span>'+ic('chev','chev')+'</button>'}).join(''):'<div class="li"><span class="n">'+(q?'Sin resultados para '+esc(q):'Aún no hay registros este día')+'</span></div>';
@@ -467,9 +468,9 @@ function renderPanel(){
    '<h3 class="s">Envíos</h3><div class="list">'+(S.env.length?S.env.slice().reverse().map(function(x){return '<div class="li">'+ic('truck')+'<span class="n">'+hora(x.ts)+(x.nota?' · '+esc(x.nota):'')+'<small>'+esc(x.autor||'')+'</small></span><span class="q">'+x.cant+'</span></div>'}).join(''):'<div class="li"><span class="n">Sin envíos registrados</span></div>')+'</div>'+
    '<p class="hint">Con señal, los registros de los javeros llegan solos. Si un javero no tiene señal, te los manda por WhatsApp y los recibes en <b>Más → Recibir registros por WhatsApp</b>.</p>';
 }
-var MENU_J=[['cerrar','flag','Cerrar el día'],['sync','cloudup','Actualizar datos al embarcador'],['enviarwa','chat','Enviar por WhatsApp al embarcador'],['recientes','clock','Últimos registros'],['cosechadores','users','Cosechadores'],['resumen','chat','Resumen por WhatsApp'],['excel','table','Exportar a Excel'],['restaurar','restore','Restaurar mi respaldo'],['seguridad','shield','Seguridad de datos'],['dia','cal','Cambiar de día'],['ajustes','gear','Ajustes'],['ayuda','help','Cómo usar la app']];
+var MENU_J=[['cerrar','flag','Cerrar el día'],['sync','cloudup','Actualizar datos al embarcador'],['enviarwa','chat','Enviar por WhatsApp al embarcador'],['recientes','clock','Últimos registros'],['cosechadores','users','Cosechadores'],['resumen','chat','Resumen por WhatsApp'],['excel','table','Exportar a Excel'],['recuperar','clouddown','Recuperar mis apuntes de la nube'],['restaurar','restore','Restaurar mi respaldo'],['seguridad','shield','Seguridad de datos'],['dia','cal','Cambiar de día'],['ajustes','gear','Ajustes'],['ayuda','help','Cómo usar la app']];
 var MENU_E=[['cerrar','flag','Cerrar el día'],['cuadre','scale','Cuadre con el embarcador'],['sync','clouddown','Actualizar desde la nube'],['unir','down','Recibir registros por WhatsApp'],['recientes','clock','Últimos registros'],['cosechadores','users','Cosechadores'],['resumen','chat','Resumen por WhatsApp'],['excel','table','Exportar a Excel'],['seguridad','shield','Seguridad de datos'],['dia','cal','Cambiar de día'],['ajustes','gear','Ajustes'],['ayuda','help','Cómo usar la app']];
-function renderMas(){var nm=ME?ME.n:cfg.autor||'';$('#perfilN').textContent=nm;$('#avatar').textContent=nm.split(/\s+/).filter(Boolean).slice(0,2).map(function(w){return w[0]}).join('').toUpperCase();$('#perfil').textContent=(esEmb()?'Embarcador':'Javero')+(esAdmin()?' · Administrador':'')+(cfg.grupo&&!esEmb()?' · Grupo '+cfg.grupo:'');$('#mBan').innerHTML=bannerBk();
+function renderMas(){var nm=ME?ME.n:cfg.autor||'';$('#perfilN').textContent=nm;$('#avatar').textContent=nm.split(/\s+/).filter(Boolean).slice(0,2).map(function(w){return w[0]}).join('').toUpperCase();$('#perfil').textContent=(esEmb()?'Embarcador':'Javero')+(esAdmin()?' · Administrador':'')+(cfg.grupo&&!esEmb()?' · Grupo '+cfg.grupo:'');$('#mBan').innerHTML=bannerPend()+bannerBk();
   var items=(esEmb()?MENU_E:MENU_J).slice();if(esAdmin())items.splice(0,0,['cuentas','key','Cuentas y roles']);if(instEvt)items.push(['instalar','down','Instalar en el celular']);items.push(['salir','logout','Cerrar sesión']);
   $('#menu').innerHTML=items.map(function(x){return '<button class="li" data-go="'+x[0]+'">'+ic(x[1])+'<span class="n">'+x[2]+'</span>'+ic('chev','chev')+'</button>'}).join('');
   var el=$('#infoApp');el.textContent='Versión '+VERSION+' · equipo '+cfg.dev+' · Íconos: Font Awesome Free (CC BY 4.0) · Fuentes: Inter y Lora (OFL)'}
@@ -762,7 +763,7 @@ function setLgMode(m){lgMode=m;var up=m==='up';$('#lgTitle').textContent=up?'Cre
   $('#lgBtn').innerHTML=(up?'Crear cuenta':'Ingresar')+ic(up?'userplus':'login');$('#lgP').autocomplete=up?'new-password':'current-password';$('#lgErr').textContent='';$('#fPin').classList.toggle('hide',$('#lgRol').value!=='e')}
 function showLogin(){ME=null;setLgMode('in');$('#login').classList.remove('hide');if(!hayCrypto())$('#lgErr').textContent='Abre la app desde su enlace https para iniciar sesión.'}
 function entrar(a){ME={uid:a.uid,u:a.u,n:a.n,rol:a.rol,adm:!!a.adm};cfg.autor=a.n;cfg.rol=a.rol;saveCfg();$('#login').classList.add('hide');S.view=home();show(home());renderAll();
-  if(!esEmb()&&!cfg.grupo)setTimeout(pedirGrupo,250);setTimeout(function(){refrescarPerfil();syncNow(false)},400)}
+  if(!esEmb()&&!cfg.grupo)setTimeout(pedirGrupo,250);setTimeout(function(){refrescarPerfil();syncNow(false);if(!esEmb()&&!lsGet('pm_'+a.uid,0))recuperarMios(false)},400)}
 async function refrescarPerfil(){if(!ME||!TOK)return;try{var p=await fsGetDoc('users/'+ME.uid);if(!p||p.on===false){cerrarSesion();alertBox('Tu cuenta fue desactivada por el administrador.');return}
   var cambio=p.rol!==ME.rol||!!p.adm!==ME.adm||p.n!==ME.n;if(cambio){var a={uid:ME.uid,u:p.u,n:p.n,rol:p.rol,adm:!!p.adm};guardarSesion(a,!!localStorage.getItem('ses2'));var cache=lsGet('accc',{});if(cache[a.u]){cache[a.u].rol=a.rol;cache[a.u].adm=a.adm;cache[a.u].n=a.n;lsSet('accc',cache)}entrar(a)}}
   catch(e){if(/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN/.test(String(e.code))){cerrarSesion();alertBox('Tu sesión venció. Vuelve a ingresar con señal.')}}}
@@ -817,6 +818,23 @@ async function pullCloud(){var rs=await fsQuery('regs','fecha',S.fecha),es=await
   es.forEach(function(x){delete x._id;if(!x.id)return;var l=le.get(x.id),rm=x.mt||x.ts;if(!l||rm>(l.mt||l.ts)){x.sy=rm;pe.push(x)}});
   if(put.length)await DB.putMany('reg',put);if(pe.length)await DB.putMany('env',pe);return put.length}
 async function pullCos(){var cs=await fsQuery('cos'),put=[];cs.forEach(function(c){if(c.cod&&c.nom&&S.cos.get(c.cod)!==c.nom)put.push({cod:c.cod,nom:c.nom})});if(put.length){await DB.putMany('cos',put);await loadCos()}}
+function pendMios(){if(!ME||esEmb())return [];return S.regs.filter(function(r){return (!r.uid||r.uid===ME.uid)&&pendiente(r)})}
+function pendDesde(){var l=pendMios();return l.length?l.reduce(function(a,r){return Math.min(a,r.mt||r.ts)},Infinity):0}
+function pendTarde(){var d=pendDesde();return d&&Date.now()-d>3600000}
+function bannerPend(){if(!pendTarde())return '';var n=pendMios().length;return '<div class="banner">'+ic('cloudup')+'<span><b>'+n+'</b> apuntes sin subir '+hace(pendDesde())+'. Busca señal o envíalos por WhatsApp.</span><button data-go="sync">Actualizar</button></div>'}
+async function revisarPendientes(){if(!ME||esEmb()||!pendTarde()||dlgCur||SY.busy)return;if(Date.now()-lsGet('pendAviso',0)<45*60000)return;lsSet('pendAviso',Date.now());vibr([150,80,150]);
+  var n=pendMios().length,v=await dialog({title:ic('alert')+'Apuntes sin subir',body:'<p>Tienes <b>'+n+'</b> apuntes que no llegan al embarcador desde '+hace(pendDesde())+'.</p><p>Si se daña o pierdes el celular, se perderían. Busca señal y toca <b>Actualizar</b>, o mándalos por WhatsApp al embarcador.</p>',buttons:[{t:'Más tarde',v:null},{t:'WhatsApp',v:'wa'},{t:'Actualizar',v:'up',cls:'btn-p'}]});
+  if(v==='up')syncNow(true);else if(v==='wa')exportarJSON(false)}
+async function recuperarMios(manual){if(!ME||esEmb())return;if(!TOK){if(manual)alertBox('Ingresa con señal para recuperar tus apuntes.');return}
+  if(manual)toast(ic('spin')+' Buscando tus apuntes en la nube…',null,null,8000);
+  try{var rs=await fsQuery('regs','uid',ME.uid),loc=new Map((await DB.all('reg')).map(function(r){return [r.id,r]})),put=[],dias=new Set();
+    rs.forEach(function(r){delete r._id;if(!r.id||!r.fecha)return;var l=loc.get(r.id),rm=r.mt||r.ts;if(!l||rm>(l.mt||l.ts)){r.sy=rm;put.push(r);dias.add(r.fecha)}});
+    if(put.length)await DB.putMany('reg',put);lsSet('pm_'+ME.uid,Date.now());await pullCos();await loadRaw();mirror();renderAll();
+    if(!manual){if(put.length)toast(ic('clouddown')+' Se recuperaron '+put.length+' apuntes tuyos de la nube',null,null,5000)}
+    else alertBox(put.length?'<p>Se recuperaron <b>'+put.length+'</b> apuntes tuyos de '+dias.size+' día(s).</p>'+(Array.from(dias).some(function(d){return d!==S.fecha})?'<p class="hint">Para ver días anteriores usa Más → Cambiar de día.</p>':''):'<p>Todos tus apuntes de la nube ya están en este celular.</p>',ic('clouddown')+'Apuntes recuperados');
+    return put.length}
+  catch(e){if(manual)alertBox(esc(errTxt(e)),ic('alert')+'No se pudo recuperar')}}
+setInterval(revisarPendientes,5*60000);
 async function syncNow(manual){if(SY.busy||!ME)return false;if(!TOK){if(manual)fallbackSinNube('Inicia sesión con señal una vez para activar la nube.');return false}
   SY.busy=true;renderSync();var ok=false;
   try{var n=await pushCloud();var nuevos=0;if(esEmb())nuevos=await pullCloud();await pullCos();await loadRaw();mirror();SY.last=Date.now();lsSet('lastSync',SY.last);SY.err='';ok=true;renderAll();
@@ -829,9 +847,9 @@ async function fallbackSinNube(msg){if(esEmb()){toast(ic('wifi')+' Sin señal. S
   var v=await dialog({title:ic('wifi')+'Sin señal',body:'<p>'+(msg||'No hay internet ahora. Tus datos se enviarán solos cuando vuelva la señal.')+'</p><p>Si el embarcador los necesita ya, envíaselos por WhatsApp.</p>',buttons:[{t:'Más tarde',v:false},{t:'Enviar por WhatsApp',v:true,cls:'btn-p'}]});
   if(v)exportarJSON(false)}
 function renderSync(){var b=$('#syncBtn');if(!b)return;if(!ME){b.innerHTML='';return}var p=pendCount();
-  b.className='sync'+(SY.busy?' busy':'')+(!esEmb()&&p?' pend':'');
+  var late=pendTarde();b.className='sync'+(SY.busy?' busy':'')+(late?' late':(!esEmb()&&p?' pend':''));
   var t=SY.busy?'Actualizando…':esEmb()?'Actualizar':(p?'Actualizar · '+p:'Al día');
-  b.innerHTML='<span>'+ic(SY.busy?'spin':esEmb()?'clouddown':(p?'cloudup':'ok'))+t+'</span><small>'+(SY.last?'Hace '+hace(SY.last).replace('hace ',''):'Sin actualizar')+'</small>'}
+  b.innerHTML='<span>'+ic(SY.busy?'spin':esEmb()?'clouddown':(p?'cloudup':'ok'))+t+'</span><small>'+(late?'Sin subir '+hace(pendDesde()):SY.last?'Hace '+hace(SY.last).replace('hace ',''):'Sin actualizar')+'</small>'}
 window.addEventListener('online',function(){syncNow(false)});
 setInterval(function(){if(ME&&esEmb()&&!document.hidden&&(S.view==='panel'||S.view==='totales'))syncNow(false)},60000);
 /* administración de cuentas */
@@ -870,6 +888,7 @@ function verAyuda(){sheet('Cómo usar la app',function(o){o.body.innerHTML='<div
   '<p><b>Errores.</b> Toca Deshacer en el aviso de arriba (7 segundos), o en Totales → cosechador → Anular con motivo.</p>'+
   '<p><b>¿Ya lo anoté?</b> Al escribir el código ves su total y su último registro. Si lo anotaste hace poco, la app te avisa antes de guardar.</p>'+
   '<p><b>Reclamos.</b> Agrega nota o foto antes de guardar o desde el historial. Usa Ajuste para sumar o restar con motivo.</p>'+
+  '<p><b>Si cambias de celular.</b> Entra con tu cuenta: tus apuntes subidos se recuperan solos (o en Más → Recuperar mis apuntes de la nube). Si pasas más de 1 hora sin subir, la app te avisa.</p>'+
   '<p><b>Embarcador.</b> Su panel se actualiza solo cada minuto con señal y desde ahí exporta el Excel y el resumen.</p>'+
   '<p><b>Sin señal.</b> Todo se guarda en el celular sin internet. La señal solo hace falta para enviar archivos por WhatsApp.</p>'+
   '<p><b>Al terminar.</b> Usa Más → Cerrar el día: cuadre, resumen, Excel y respaldo en un solo lugar.</p>'+
@@ -898,12 +917,12 @@ $('#syncBtn').onclick=function(){syncNow(true)};
 document.body.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(!b)return;var g=b.dataset.go;
   if(g==='cuadre')verCuadre();else if(g==='recientes')verRecientes();else if(g==='cosechadores')verCosechadores();else if(g==='resumen')enviarResumen();
   else if(g==='excel')exportExcel();else if(g==='unir')$('#fileImp').click();else if(g==='dia')verDias();else if(g==='ajustes')setup();else if(g==='cuentas')verCuentas();else if(g==='salir')salir();else if(g==='ayuda')verAyuda();
-  else if(g==='cerrar')verCerrar();else if(g==='sync')syncNow(true);else if(g==='restaurar')$('#fileImp').click();else if(g==='enviarwa')exportarJSON(false);else if(g==='seguridad')verSeguridad();else if(g==='respaldo')respaldar();
+  else if(g==='cerrar')verCerrar();else if(g==='sync')syncNow(true);else if(g==='restaurar')$('#fileImp').click();else if(g==='recuperar')recuperarMios(true);else if(g==='enviarwa')exportarJSON(false);else if(g==='seguridad')verSeguridad();else if(g==='respaldo')respaldar();
   else if(g==='instalar'&&instEvt){instEvt.prompt();instEvt=null;renderMas()}
   else if(g==='exportar')dialog({title:ic('send')+'Enviar mis registros',body:'<p>Se crea un archivo que el otro javero o el embarcador abre con <b>Unir registros</b>. Las fotos se quedan en tu celular.</p>',buttons:[{t:'Cancelar',v:null},{t:'Respaldo completo',v:'all'},{t:'Solo este día',v:'day',cls:'btn-p'}]}).then(function(v){if(v==='all')respaldar();else if(v)exportarJSON(false)})});
 function setVh(){document.documentElement.style.setProperty('--vh',window.innerHeight+'px')}
 window.addEventListener('resize',setVh);setVh();
-document.addEventListener('visibilitychange',async function(){if(document.visibilityState!=='visible')return;if(ME)syncNow(false);
+document.addEventListener('visibilitychange',async function(){if(document.visibilityState!=='visible')return;if(ME){syncNow(false);setTimeout(revisarPendientes,3000)}
   if(S.auto&&S.fecha!==hoy()){S.fecha=hoy();await loadDay();renderAll();toast('Nuevo día: '+fFecha(S.fecha))}else if(!esEmb())renderAnotar()});
 setInterval(function(){if(S.view==='anotar'&&S.cod.length===2&&!document.hidden)renderAnotar()},30000);
 
